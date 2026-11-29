@@ -1,0 +1,21 @@
+name: Build Android APK (Godot 4)
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o bomb_man_godot4_android.zip
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable build
+          godot --headless --quit || true
+          godot --headless --verbose --export-debug "Android" build/BombManAdventure.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BombManAdventure-APK
+          path: build/BombManAdventure.apk
