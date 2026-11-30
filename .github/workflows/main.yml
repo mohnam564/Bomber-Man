@@ -19,15 +19,21 @@ jobs:
           if [ ! -f ~/.android/debug.keystore ]; then
             keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          cat << EOF > .godot/export_credentials.cfg
-          [preset.0]
-          keystore/debug="$HOME/.android/debug.keystore"
-          keystore/debug_user="androiddebugkey"
-          keystore/debug_password="android"
-          EOF
+          JAVA_HOME_DIR=$(dirname $(dirname $(readlink -f $(which javac))))
+          echo 'export/android/java_sdk_path = "'"$JAVA_HOME_DIR"'"' >> ~/.config/godot/editor_settings-4.3.tres
           echo 'export/android/debug_keystore = "'"$HOME"'/.android/debug.keystore"' >> ~/.config/godot/editor_settings-4.3.tres
           echo 'export/android/debug_keystore_user = "androiddebugkey"' >> ~/.config/godot/editor_settings-4.3.tres
           echo 'export/android/debug_keystore_pass = "android"' >> ~/.config/godot/editor_settings-4.3.tres
+          cat << EOF > .godot/export_credentials.cfg
+          [preset.0]
+          [preset.0.options]
+          keystore/debug="$HOME/.android/debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
+          keystore/release="$HOME/.android/debug.keystore"
+          keystore/release_user="androiddebugkey"
+          keystore/release_password="android"
+          EOF
           godot --headless --import || true
           godot --headless --verbose --export-debug "Android" build/BombManAdventure.apk
       - uses: actions/upload-artifact@v4
