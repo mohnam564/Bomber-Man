@@ -1,37 +1,23 @@
-name: Build Android APK (Godot 4)
+name: Build Bomb Man APK
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
 jobs:
-  export-android:
+  build:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          unzip -o bomb_man_godot4_android.zip
-          mkdir -p ~/.local/share/godot/export_templates ~/.config ~/.android .godot build
-          rm -rf ~/.config/godot ~/.local/share/godot/export_templates/4.3.stable
-          mv /root/.config/godot ~/.config/godot || true
-          mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/4.3.stable || true
-          if [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          grep -q "import_etc2_astc" project.godot || printf '\ntextures/vram_compression/import_etc2_astc=true\n' >> project.godot
-          sed -i 's/package\/signed=true/package\/signed=true\nversion\/target_sdk=33/' export_presets.cfg
-          godot --headless --import || true
-          JAVA_HOME_DIR=$(dirname $(dirname $(readlink -f $(which javac))))
-          ES="$HOME/.config/godot/editor_settings-4.3.tres"
-          sed -i '/export\/android\/java_sdk_path/d;/export\/android\/debug_keystore/d' "$ES" 2>/dev/null || true
-          printf '\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME_DIR" "$HOME" >> "$ES"
-          printf '[preset.0]\n\n[preset.0.options]\n\nkeystore/debug="%s/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\nkeystore/release="%s/.android/debug.keystore"\nkeystore/release_user="androiddebugkey"\nkeystore/release_password="android"\n' "$HOME" "$HOME" > .godot/export_credentials.cfg
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
-          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
-          godot --headless --verbose --export-debug "Android" build/BombManAdventure.apk
+      - run: unzip -o bomb_man_android_webview.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: BombManAdventure-APK
-          path: build/BombManAdventure.apk
+          name: BombMan-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
