@@ -19,22 +19,33 @@ jobs:
           if [ ! -f ~/.android/debug.keystore ]; then
             keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          JAVA_HOME_DIR=$(dirname $(dirname $(readlink -f $(which javac))))
-          echo 'export/android/java_sdk_path = "'"$JAVA_HOME_DIR"'"' >> ~/.config/godot/editor_settings-4.3.tres
-          echo 'export/android/debug_keystore = "'"$HOME"'/.android/debug.keystore"' >> ~/.config/godot/editor_settings-4.3.tres
-          echo 'export/android/debug_keystore_user = "androiddebugkey"' >> ~/.config/godot/editor_settings-4.3.tres
-          echo 'export/android/debug_keystore_pass = "android"' >> ~/.config/godot/editor_settings-4.3.tres
-          cat << EOF > .godot/export_credentials.cfg
-          [preset.0]
-          [preset.0.options]
-          keystore/debug="$HOME/.android/debug.keystore"
-          keystore/debug_user="androiddebugkey"
-          keystore/debug_password="android"
-          keystore/release="$HOME/.android/debug.keystore"
-          keystore/release_user="androiddebugkey"
-          keystore/release_password="android"
-          EOF
           godot --headless --import || true
+          python3 - << 'PY'
+          import os, subprocess
+          home = os.environ["HOME"]
+          javac = subprocess.check_output(["readlink", "-f", subprocess.check_output(["which", "javac"]).decode().strip()]).decode().strip()
+          java_home = os.path.dirname(os.path.dirname(javac))
+          es = f"{home}/.config/godot/editor_settings-4.3.tres"
+          txt = open(es).read() if os.path.exists(es) else "[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\n"
+          for k, v in {
+              "export/android/java_sdk_path": java_home,
+              "export/android/debug_keystore": f"{home}/.android/debug.keystore",
+              "export/android/debug_keystore_user": "androiddebugkey",
+              "export/android/debug_keystore_pass": "android",
+          }.items():
+              line = f'{k} = "{v}"'
+              if f"{k} =" in txt:
+                  import re
+                  txt = re.sub(rf'{re.escape(k)} = .*', line, txt)
+              else:
+                  txt += f"\n{line}\n"
+          open(es, "w").write(txt)
+          with open(".godot/export_credentials.cfg", "w") as f:
+              f.write(f'[preset.0]\n\n[preset.0.options]\n\nkeystore/debug="{home}/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\nkeystore/release="{home}/.android/debug.keystore"\nkeystore/release_user="androiddebugkey"\nkeystore/release_password="android"\n')
+          PY
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           godot --headless --verbose --export-debug "Android" build/BombManAdventure.apk
       - uses: actions/upload-artifact@v4
         with:
