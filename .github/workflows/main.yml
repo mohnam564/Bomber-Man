@@ -19,6 +19,7 @@ jobs:
           if [ ! -f ~/.android/debug.keystore ]; then
             keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
+          grep -q "import_etc2_astc" project.godot || printf '\ntextures/vram_compression/import_etc2_astc=true\n' >> project.godot
           sed -i 's/package\/signed=true/package\/signed=true\nversion\/target_sdk=33/' export_presets.cfg
           godot --headless --import || true
           JAVA_HOME_DIR=$(dirname $(dirname $(readlink -f $(which javac))))
@@ -26,8 +27,6 @@ jobs:
           sed -i '/export\/android\/java_sdk_path/d;/export\/android\/debug_keystore/d' "$ES" 2>/dev/null || true
           printf '\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME_DIR" "$HOME" >> "$ES"
           printf '[preset.0]\n\n[preset.0.options]\n\nkeystore/debug="%s/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\nkeystore/release="%s/.android/debug.keystore"\nkeystore/release_user="androiddebugkey"\nkeystore/release_password="android"\n' "$HOME" "$HOME" > .godot/export_credentials.cfg
-          echo "=== TEMPLATES ===" && ls -la ~/.local/share/godot/export_templates/4.3.stable || true
-          echo "=== SETTINGS ===" && grep -iE "android|java|keystore" "$ES" || true
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
